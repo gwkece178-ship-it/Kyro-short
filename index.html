@@ -1,97 +1,295 @@
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KYRO SHORTS</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{
-  background:#080808;color:white;
-  font-family:Arial,sans-serif;
-}
+body{background:#080808;color:white;font-family:Arial}
 header{
-  height:60px;display:flex;align-items:center;
-  justify-content:space-between;padding:0 18px;
-  background:#101010;position:fixed;
-  top:0;width:100%;z-index:10;
+height:58px;background:#101010;position:fixed;
+top:0;width:100%;z-index:10;
+display:flex;align-items:center;justify-content:space-between;
+padding:0 18px
 }
 .logo{font-size:23px;font-weight:bold;color:#b45cff}
 .logo span{color:white}
+button{cursor:pointer}
 .feed{
-  height:100dvh;overflow-y:auto;
-  scroll-snap-type:y mandatory;
+position:fixed;top:58px;bottom:65px;width:100%;
+overflow-y:auto;scroll-snap-type:y mandatory;
+scrollbar-width:none
 }
+.feed::-webkit-scrollbar{display:none}
 .video{
-  height:100dvh;position:relative;
-  scroll-snap-align:start;background:#181818;
-  display:flex;align-items:center;justify-content:center;
+height:100%;min-height:100%;
+height:calc(100dvh - 123px);
+position:relative;background:#181818;
+scroll-snap-align:start;overflow:hidden
 }
 .video video{
-  width:100%;height:100%;object-fit:contain;
+width:100%;height:100%;object-fit:cover;
+background:#181818
 }
 .info{
-  position:absolute;bottom:85px;left:15px;
-  right:75px;text-shadow:0 1px 4px black;
+position:absolute;bottom:22px;left:15px;
+right:75px;text-shadow:0 1px 5px black;
+z-index:2
 }
+.info b{font-size:16px}
+.info p{margin-top:7px;font-size:14px}
 .actions{
-  position:absolute;right:14px;bottom:100px;
-  display:flex;flex-direction:column;gap:24px;
-  align-items:center;
+position:absolute;right:12px;bottom:45px;
+display:flex;flex-direction:column;gap:20px;
+z-index:3
 }
 .actions button{
-  background:#252525cc;color:white;
-  border:0;border-radius:50%;width:48px;
-  height:48px;font-size:21px;
+width:48px;height:48px;border:0;border-radius:50%;
+background:#333b;color:white;font-size:23px
 }
+.actions small{text-align:center;display:block;font-size:11px}
 nav{
-  position:fixed;bottom:0;width:100%;
-  height:60px;background:#101010;
-  display:flex;justify-content:space-around;
-  align-items:center;z-index:10;
+height:65px;position:fixed;bottom:0;width:100%;
+background:#101010;display:flex;
+justify-content:space-around;align-items:center;z-index:10
 }
 nav button{
-  background:none;border:0;color:white;
-  font-size:13px;
+border:0;background:none;color:#aaa;font-size:12px;
+display:flex;flex-direction:column;gap:4px;align-items:center
+}
+nav button.active{color:#c06aff}
+nav span{font-size:22px}
+#upload{display:none}
+.modal{
+display:none;position:fixed;inset:0;background:#000c;
+z-index:30;align-items:center;justify-content:center;padding:20px
+}
+.modal.show{display:flex}
+.panel{
+background:#202020;padding:20px;border-radius:15px;
+width:100%;max-width:400px
+}
+.panel h3{margin-bottom:15px}
+.panel input,.panel textarea{
+width:100%;padding:12px;margin:8px 0;
+background:#333;color:white;border:0;border-radius:8px
+}
+.panel button{
+padding:11px;border:0;border-radius:8px;
+background:#a64bff;color:white;margin-top:8px
+}
+#toast{
+position:fixed;top:70px;left:50%;
+transform:translateX(-50%);
+background:#333;padding:12px 18px;border-radius:20px;
+display:none;z-index:50
 }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo">KYRO <span>SHORTS</span></div>
-  <div>⌕</div>
+<div class="logo">KYRO <span>SHORTS</span></div>
+<button onclick="searchVideo()" style="background:none;border:0;color:white;font-size:23px">⌕</button>
 </header>
 
-<main class="feed" id="feed">
-  <section class="video">
-    <div class="info">
-      <b>@kyro_admin</b>
-      <p>Selamat datang di KYRO SHORTS 🔥</p>
-    </div>
-    <div class="actions">
-      <button onclick="like(this)">♡</button>
-      <button onclick="alert('Komentar segera hadir')">💬</button>
-      <button onclick="alert('KYRO SHORTS')">↗</button>
-    </div>
-  </section>
-</main>
+<main class="feed" id="feed"></main>
 
 <nav>
-  <button>⌂<br>Beranda</button>
-  <button>⌕<br>Cari</button>
-  <button>＋<br>Upload</button>
-  <button>♡<br>Suka</button>
-  <button>♙<br>Profil</button>
+<button class="active" onclick="goHome(this)"><span>⌂</span>Beranda</button>
+<button onclick="searchVideo()"><span>⌕</span>Cari</button>
+<button onclick="document.getElementById('upload').click()"><span>＋</span>Upload</button>
+<button onclick="showLiked()"><span>♡</span>Suka</button>
+<button onclick="profile()"><span>♙</span>Profil</button>
 </nav>
 
-<script>
-function like(btn){
-  btn.textContent =
-    btn.textContent === "♡" ? "♥" : "♡";
-}
-</script>
+<input type="file" id="upload" accept="video/*">
 
+<div class="modal" id="commentModal">
+<div class="panel">
+<h3>Komentar</h3>
+<div id="comments">Belum ada komentar.</div>
+<input id="commentInput" placeholder="Tulis komentar...">
+<button onclick="sendComment()">Kirim</button>
+<button onclick="closeComments()" style="background:#444">Tutup</button>
+</div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const feed=document.getElementById("feed");
+
+let videos=[
+{
+user:"@kyro_admin",
+caption:"Selamat datang di KYRO SHORTS 🔥",
+url:"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+likes:0,comments:[]
+},
+{
+user:"@kyro",
+caption:"Video kedua! Selamat menonton 😎",
+url:"https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
+likes:0,comments:[]
+},
+{
+user:"@kyro_admin",
+caption:"Terus scroll, masih ada video lainnya!",
+url:"https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
+likes:0,comments:[]
+}
+];
+
+let currentComment=-1;
+let liked=new Set();
+
+function render(){
+feed.innerHTML="";
+videos.forEach((v,i)=>{
+let section=document.createElement("section");
+section.className="video";
+section.innerHTML=`
+<video src="${v.url}" loop muted playsinline></video>
+<div class="info">
+<b>${v.user}</b><p>${v.caption}</p>
+</div>
+<div class="actions">
+<button class="like" onclick="likeVideo(${i},this)">♡</button>
+<small id="likes${i}">${v.likes}</small>
+<button onclick="openComments(${i})">💬</button>
+<small>${v.comments.length}</small>
+<button onclick="shareVideo(${i})">↗</button>
+</div>`;
+feed.appendChild(section);
+});
+observeVideos();
+}
+
+let observer;
+function observeVideos(){
+if(observer)observer.disconnect();
+observer=new IntersectionObserver(entries=>{
+entries.forEach(entry=>{
+let video=entry.target.querySelector("video");
+if(entry.isIntersecting){
+video.play().catch(()=>{});
+}else{
+video.pause();
+}
+});
+},{threshold:0.65});
+document.querySelectorAll(".video").forEach(el=>observer.observe(el));
+}
+
+function likeVideo(i,btn){
+if(liked.has(i)){
+liked.delete(i);videos[i].likes--;
+btn.textContent="♡";
+}else{
+liked.add(i);videos[i].likes++;
+btn.textContent="♥";
+}
+document.getElementById("likes"+i).textContent=videos[i].likes;
+}
+
+function openComments(i){
+currentComment=i;
+let c=videos[i].comments;
+document.getElementById("comments").innerHTML=
+c.length?c.map(x=>"<p>"+escapeHTML(x)+"</p>").join("<hr>"):"Belum ada komentar.";
+document.getElementById("commentModal").classList.add("show");
+}
+
+function sendComment(){
+let input=document.getElementById("commentInput");
+let value=input.value.trim();
+if(!value)return;
+videos[currentComment].comments.push(value);
+input.value="";
+openComments(currentComment);
+showToast("Komentar ditambahkan!");
+}
+
+function closeComments(){
+document.getElementById("commentModal").classList.remove("show");
+}
+
+function escapeHTML(s){
+return s.replace(/[&<>"']/g,c=>({
+"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;'
+,"'":"&#39;"
+})[c]);
+}
+
+function shareVideo(i){
+if(navigator.share){
+navigator.share({title:"KYRO SHORTS",text:videos[i].caption,url:location.href}).catch(()=>{});
+}else{
+showToast("Bagikan link KYRO SHORTS: "+location.href);
+}
+}
+
+function searchVideo(){
+let q=prompt("Cari nama akun atau caption video:");
+if(!q)return;
+let i=videos.findIndex(v=>(v.user+" "+v.caption).toLowerCase().includes(q.toLowerCase()));
+if(i<0){showToast("Video tidak ditemukan");return;}
+feed.children[i].scrollIntoView({behavior:"smooth"});
+}
+
+function goHome(btn){
+feed.scrollTo({top:0,behavior:"smooth"});
+setActive(btn);
+}
+
+function showLiked(){
+let i=videos.findIndex((v,index)=>liked.has(index));
+if(i<0){showToast("Kamu belum menyukai video");return;}
+feed.children[i].scrollIntoView({behavior:"smooth"});
+}
+
+function profile(){
+showToast("Profil pengguna akan kita buat berikutnya!");
+}
+
+function setActive(btn){
+document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+btn.classList.add("active");
+}
+
+function showToast(msg){
+let t=document.getElementById("toast");
+t.textContent=msg;t.style.display="block";
+setTimeout(()=>t.style.display="none",2500);
+}
+
+document.getElementById("upload").addEventListener("change",function(){
+let file=this.files[0];
+if(!file)return;
+if(!file.type.startsWith("video/")){
+showToast("Pilih file video!");
+return;
+}
+if(file.size>50*1024*1024){
+showToast("Video maksimal 50 MB untuk demo ini");
+return;
+}
+let url=URL.createObjectURL(file);
+videos.unshift({
+user:"@pengguna",
+caption:file.name,
+url:url,likes:0,comments:[]
+});
+render();
+feed.scrollTo({top:0,behavior:"smooth"});
+showToast("Video berhasil ditambahkan!");
+this.value="";
+});
+
+render();
+</script>
 </body>
 </html>
-
