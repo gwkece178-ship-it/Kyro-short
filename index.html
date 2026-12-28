@@ -5,296 +5,593 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>KYRO SHORTS</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:#080808;color:white;font-family:Arial}
-header{
-height:58px;background:#101010;position:fixed;
-top:0;width:100%;z-index:10;
-display:flex;align-items:center;justify-content:space-between;
-padding:0 18px
-}
+header{height:58px;background:#101010;position:fixed;top:0;width:100%;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:0 18px}
 .logo{font-size:23px;font-weight:bold;color:#b45cff}
 .logo span{color:white}
 button{cursor:pointer}
-.feed{
-position:fixed;top:58px;bottom:65px;width:100%;
-overflow-y:auto;scroll-snap-type:y mandatory;
-scrollbar-width:none
-}
+.feed{position:fixed;top:58px;bottom:65px;width:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
 .feed::-webkit-scrollbar{display:none}
-.video{
-height:100%;min-height:100%;
-height:calc(100dvh - 123px);
-position:relative;background:#181818;
-scroll-snap-align:start;overflow:hidden
-}
-.video video{
-width:100%;height:100%;object-fit:cover;
-background:#181818
-}
-.info{
-position:absolute;bottom:22px;left:15px;
-right:75px;text-shadow:0 1px 5px black;
-z-index:2
-}
+.video{height:calc(100dvh - 123px);min-height:400px;position:relative;background:#181818;scroll-snap-align:start;overflow:hidden}
+.video video{width:100%;height:100%;object-fit:cover;background:#181818}
+.info{position:absolute;bottom:22px;left:15px;right:75px;text-shadow:0 1px 5px black;z-index:2}
 .info b{font-size:16px}
-.info p{margin-top:7px;font-size:14px}
-.actions{
-position:absolute;right:12px;bottom:45px;
-display:flex;flex-direction:column;gap:20px;
-z-index:3
-}
-.actions button{
-width:48px;height:48px;border:0;border-radius:50%;
-background:#333b;color:white;font-size:23px
-}
+.info p{margin-top:7px;font-size:14px;overflow-wrap:anywhere}
+.actions{position:absolute;right:12px;bottom:45px;display:flex;flex-direction:column;gap:10px;align-items:center;z-index:3}
+.actions button{width:48px;height:48px;border:0;border-radius:50%;background:#333b;color:white;font-size:23px}
 .actions small{text-align:center;display:block;font-size:11px}
-nav{
-height:65px;position:fixed;bottom:0;width:100%;
-background:#101010;display:flex;
-justify-content:space-around;align-items:center;z-index:10
-}
-nav button{
-border:0;background:none;color:#aaa;font-size:12px;
-display:flex;flex-direction:column;gap:4px;align-items:center
-}
+nav{height:65px;position:fixed;bottom:0;width:100%;background:#101010;display:flex;justify-content:space-around;align-items:center;z-index:10}
+nav button{border:0;background:none;color:#aaa;font-size:12px;display:flex;flex-direction:column;gap:4px;align-items:center}
 nav button.active{color:#c06aff}
 nav span{font-size:22px}
 #upload{display:none}
-.modal{
-display:none;position:fixed;inset:0;background:#000c;
-z-index:30;align-items:center;justify-content:center;padding:20px
-}
+.modal{display:none;position:fixed;inset:0;background:#000c;z-index:30;align-items:center;justify-content:center;padding:20px}
 .modal.show{display:flex}
-.panel{
-background:#202020;padding:20px;border-radius:15px;
-width:100%;max-width:400px
-}
+.panel{background:#202020;padding:20px;border-radius:15px;width:100%;max-width:400px;max-height:85vh;overflow:auto}
 .panel h3{margin-bottom:15px}
-.panel input,.panel textarea{
-width:100%;padding:12px;margin:8px 0;
-background:#333;color:white;border:0;border-radius:8px
-}
-.panel button{
-padding:11px;border:0;border-radius:8px;
-background:#a64bff;color:white;margin-top:8px
-}
-#toast{
-position:fixed;top:70px;left:50%;
-transform:translateX(-50%);
-background:#333;padding:12px 18px;border-radius:20px;
-display:none;z-index:50
-}
+.panel input,.panel textarea{width:100%;padding:12px;margin:8px 0;background:#333;color:white;border:0;border-radius:8px}
+.panel button{padding:11px;border:0;border-radius:8px;background:#a64bff;color:white;margin-top:8px}
+.panel .secondary{background:#444}
+#comments{max-height:45vh;overflow:auto;font-size:14px}
+.comment{padding:9px 0;border-bottom:1px solid #444;overflow-wrap:anywhere}
+#toast{position:fixed;top:70px;left:50%;transform:translateX(-50%);background:#333;padding:12px 18px;border-radius:20px;display:none;z-index:50;max-width:90%;text-align:center}
+.empty{text-align:center;color:#aaa;padding:40px 20px}
 </style>
 </head>
 <body>
 
 <header>
-<div class="logo">KYRO <span>SHORTS</span></div>
-<button onclick="searchVideo()" style="background:none;border:0;color:white;font-size:23px">⌕</button>
+ <div class="logo">KYRO <span>SHORTS</span></div>
+ <button onclick="searchVideo()" style="background:none;border:0;color:white;font-size:23px">⌕</button>
 </header>
 
 <main class="feed" id="feed"></main>
 
 <nav>
-<button class="active" onclick="goHome(this)"><span>⌂</span>Beranda</button>
-<button onclick="searchVideo()"><span>⌕</span>Cari</button>
-<button onclick="document.getElementById('upload').click()"><span>＋</span>Upload</button>
-<button onclick="showLiked()"><span>♡</span>Suka</button>
-<button onclick="profile()"><span>♙</span>Profil</button>
+ <button class="active" data-tab="home" onclick="goHome(this)"><span>⌂</span>Beranda</button>
+ <button data-tab="search" onclick="searchVideo()"><span>⌕</span>Cari</button>
+ <button data-tab="upload" onclick="chooseUpload()"><span>＋</span>Upload</button>
+ <button data-tab="liked" onclick="showLiked(this)"><span>♡</span>Suka</button>
+ <button data-tab="profile" onclick="profile(this)"><span>♙</span>Profil</button>
 </nav>
 
 <input type="file" id="upload" accept="video/*">
 
-<div class="modal" id="commentModal">
-<div class="panel">
-<h3>Komentar</h3>
-<div id="comments">Belum ada komentar.</div>
-<input id="commentInput" placeholder="Tulis komentar...">
-<button onclick="sendComment()">Kirim</button>
-<button onclick="closeComments()" style="background:#444">Tutup</button>
+<div class="modal" id="authModal">
+ <div class="panel">
+  <h3>Masuk KYRO SHORTS</h3>
+  <input id="email" type="email" placeholder="Email">
+  <input id="password" type="password" placeholder="Password">
+  <button onclick="login()">Masuk</button>
+  <button onclick="signup()">Daftar akun</button>
+  <button class="secondary" onclick="closeModal('authModal')">Tutup</button>
+ </div>
 </div>
+
+<div class="modal" id="uploadModal">
+ <div class="panel">
+  <h3>Upload Video</h3>
+  <input id="caption" placeholder="Tulis caption video...">
+  <button onclick="document.getElementById('upload').click()">Pilih Video</button>
+  <button class="secondary" onclick="closeModal('uploadModal')">Tutup</button>
+ </div>
+</div>
+
+<div class="modal" id="commentModal">
+ <div class="panel">
+  <h3>Komentar</h3>
+  <div id="comments">Memuat komentar...</div>
+  <input id="commentInput" placeholder="Tulis komentar...">
+  <button onclick="sendComment()">Kirim</button>
+  <button class="secondary" onclick="closeModal('commentModal')">Tutup</button>
+ </div>
+</div>
+
+<div class="modal" id="profileModal">
+ <div class="panel">
+  <h3>Profil KYRO SHORTS</h3>
+  <div id="profileInfo">Memuat profil...</div>
+  <button onclick="logout()">Keluar akun</button>
+  <button class="secondary" onclick="closeModal('profileModal')">Tutup</button>
+ </div>
 </div>
 
 <div id="toast"></div>
 
 <script>
+/* KONEKSI SUPABASE */
+const SUPABASE_URL="https://wujbngbdixilzqzzdpaw.supabase.co";
+const SUPABASE_KEY="sb_publishable_MYN9DsOqiousYgS7J_4YpA_lR5OwbpU";
+const db=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
 const feed=document.getElementById("feed");
-
-let videos=[
-{
-user:"@kyro_admin",
-caption:"Selamat datang di KYRO SHORTS 🔥",
-url:"https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
-likes:0,comments:[]
-},
-{
-user:"@kyro",
-caption:"Video kedua! Selamat menonton 😎",
-url:"https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerJoyrides.mp4",
-likes:0,comments:[]
-},
-{
-user:"@kyro_admin",
-caption:"Terus scroll, masih ada video lainnya!",
-url:"https://storage.googleapis.com/gtv-videos-bucket/sample/ForBiggerEscapes.mp4",
-likes:0,comments:[]
-}
-];
-
-let currentComment=-1;
+let user=null;
+let videos=[];
 let liked=new Set();
+let currentComment=null;
+let page=0;
+const PAGE_SIZE=5;
+let loading=false;
+let hasMore=true;
+let mode="home";
+let observer=null;
 
-function render(){
-feed.innerHTML="";
-videos.forEach((v,i)=>{
-let section=document.createElement("section");
-section.className="video";
-section.innerHTML=`
-<video src="${v.url}" loop muted playsinline></video>
-<div class="info">
-<b>${v.user}</b><p>${v.caption}</p>
-</div>
-<div class="actions">
-<button class="like" onclick="likeVideo(${i},this)">♡</button>
-<small id="likes${i}">${v.likes}</small>
-<button onclick="openComments(${i})">💬</button>
-<small>${v.comments.length}</small>
-<button onclick="shareVideo(${i})">↗</button>
-</div>`;
-feed.appendChild(section);
-});
-observeVideos();
+function toast(msg){
+ const t=document.getElementById("toast");
+ t.textContent=msg;
+ t.style.display="block";
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>t.style.display="none",3000);
 }
 
-let observer;
-function observeVideos(){
-if(observer)observer.disconnect();
-observer=new IntersectionObserver(entries=>{
-entries.forEach(entry=>{
-let video=entry.target.querySelector("video");
-if(entry.isIntersecting){
-video.play().catch(()=>{});
-}else{
-video.pause();
-}
-});
-},{threshold:0.65});
-document.querySelectorAll(".video").forEach(el=>observer.observe(el));
+function closeModal(id){
+ document.getElementById(id).classList.remove("show");
 }
 
-function likeVideo(i,btn){
-if(liked.has(i)){
-liked.delete(i);videos[i].likes--;
-btn.textContent="♡";
-}else{
-liked.add(i);videos[i].likes++;
-btn.textContent="♥";
+function activeTab(tab){
+ document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
+ const b=document.querySelector('[data-tab="'+tab+'"]');
+ if(b)b.classList.add("active");
 }
-document.getElementById("likes"+i).textContent=videos[i].likes;
-}
-
-function openComments(i){
-currentComment=i;
-let c=videos[i].comments;
-document.getElementById("comments").innerHTML=
-c.length?c.map(x=>"<p>"+escapeHTML(x)+"</p>").join("<hr>"):"Belum ada komentar.";
-document.getElementById("commentModal").classList.add("show");
-}
-
-function sendComment(){
-let input=document.getElementById("commentInput");
-let value=input.value.trim();
-if(!value)return;
-videos[currentComment].comments.push(value);
-input.value="";
-openComments(currentComment);
-showToast("Komentar ditambahkan!");
-}
-
-function closeComments(){
-document.getElementById("commentModal").classList.remove("show");
-}
-
 
 function escapeHTML(s){
-  return s.replace(/[&<>"']/g, c => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
-  })[c]);
-}
-  
-
-function shareVideo(i){
-if(navigator.share){
-navigator.share({title:"KYRO SHORTS",text:videos[i].caption,url:location.href}).catch(()=>{});
-}else{
-showToast("Bagikan link KYRO SHORTS: "+location.href);
-}
+ return String(s??"").replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ })[c]);
 }
 
-function searchVideo(){
-let q=prompt("Cari nama akun atau caption video:");
-if(!q)return;
-let i=videos.findIndex(v=>(v.user+" "+v.caption).toLowerCase().includes(q.toLowerCase()));
-if(i<0){showToast("Video tidak ditemukan");return;}
-feed.children[i].scrollIntoView({behavior:"smooth"});
+async function refreshUser(){
+ const {data}=await db.auth.getSession();
+ user=data.session?.user||null;
+ if(user)await ensureProfile();
 }
 
-function goHome(btn){
-feed.scrollTo({top:0,behavior:"smooth"});
-setActive(btn);
+async function ensureProfile(){
+ if(!user)return;
+ const {data}=await db.from("profiles").select("id").eq("id",user.id).maybeSingle();
+ if(data)return;
+
+ let base=(user.email||"pengguna").split("@")[0]
+  .toLowerCase().replace(/[^a-z0-9_]/g,"").slice(0,15);
+ if(!base)base="pengguna";
+
+ const {error}=await db.from("profiles").insert({
+  id:user.id,
+  username:base+"_"+user.id.slice(0,5),
+  display_name:base
+ });
+ if(error)console.log("Profil:",error.message);
 }
 
-function showLiked(){
-let i=videos.findIndex((v,index)=>liked.has(index));
-if(i<0){showToast("Kamu belum menyukai video");return;}
-feed.children[i].scrollIntoView({behavior:"smooth"});
+async function login(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email||!password)return toast("Isi email dan password!");
+
+ const {error}=await db.auth.signInWithPassword({email,password});
+ if(error)return toast(error.message);
+
+ await refreshUser();
+ await loadLikes();
+ closeModal("authModal");
+ toast("Berhasil masuk!");
+ await loadHome(true);
 }
 
-function profile(){
-showToast("Profil pengguna akan kita buat berikutnya!");
+async function signup(){
+ const email=document.getElementById("email").value.trim();
+ const password=document.getElementById("password").value;
+ if(!email||!password)return toast("Isi email dan password!");
+ if(password.length<6)return toast("Password minimal 6 karakter.");
+
+ const {data,error}=await db.auth.signUp({email,password});
+ if(error)return toast(error.message);
+
+ if(data.session){
+  user=data.user;
+  await ensureProfile();
+  closeModal("authModal");
+  toast("Akun berhasil dibuat!");
+  await loadHome(true);
+ }else{
+  toast("Cek email untuk konfirmasi akun jika diminta.");
+ }
 }
 
-function setActive(btn){
-document.querySelectorAll("nav button").forEach(b=>b.classList.remove("active"));
-btn.classList.add("active");
+async function logout(){
+ await db.auth.signOut();
+ user=null;
+ liked.clear();
+ closeModal("profileModal");
+ toast("Berhasil keluar.");
+ await loadHome(true);
 }
 
-function showToast(msg){
-let t=document.getElementById("toast");
-t.textContent=msg;t.style.display="block";
-setTimeout(()=>t.style.display="none",2500);
+async function loadLikes(){
+ liked.clear();
+ if(!user)return;
+ const {data,error}=await db.from("likes").select("video_id").eq("user_id",user.id);
+ if(!error)(data||[]).forEach(x=>liked.add(x.video_id));
 }
 
-document.getElementById("upload").addEventListener("change",function(){
-let file=this.files[0];
-if(!file)return;
-if(!file.type.startsWith("video/")){
-showToast("Pilih file video!");
-return;
+async function details(rows){
+ if(!rows.length)return [];
+ const ids=[...new Set(rows.map(v=>v.user_id))];
+ const {data:profiles}=await db.from("profiles")
+  .select("id,username,display_name").in("id",ids);
+ const map={};
+ (profiles||[]).forEach(p=>map[p.id]=p);
+
+ return rows.map(v=>({
+  ...v,
+  username:map[v.user_id]?.username||map[v.user_id]?.display_name||"pengguna"
+ }));
 }
-if(file.size>50*1024*1024){
-showToast("Video maksimal 50 MB untuk demo ini");
-return;
+
+async function loadHome(reset=false){
+ mode="home";
+ activeTab("home");
+ if(reset){
+  page=0;hasMore=true;videos=[];feed.innerHTML="";
+ }
+ if(loading||!hasMore)return;
+ loading=true;
+
+ const {data,error}=await db.from("videos")
+  .select("id,user_id,caption,video_url,created_at")
+  .order("created_at",{ascending:false})
+  .range(page*PAGE_SIZE,(page+1)*PAGE_SIZE-1);
+
+ if(error){
+  toast("Gagal memuat video: "+error.message);
+  loading=false;
+  return;
+ }
+
+ const rows=data||[];
+ if(rows.length<PAGE_SIZE)hasMore=false;
+ const prepared=await details(rows);
+ videos.push(...prepared);
+ page++;
+
+ if(reset&&rows.length===0){
+  feed.innerHTML='<div class="empty">Belum ada video. Jadilah yang pertama upload!</div>';
+ }else{
+  appendVideos(prepared);
+ }
+ loading=false;
 }
-let url=URL.createObjectURL(file);
-videos.unshift({
-user:"@pengguna",
-caption:file.name,
-url:url,likes:0,comments:[]
+
+function appendVideos(rows){
+ rows.forEach(v=>{
+  const section=document.createElement("section");
+  section.className="video";
+  section.dataset.id=v.id;
+
+  const video=document.createElement("video");
+  video.src=v.video_url;
+  video.loop=true;
+  video.muted=true;
+  video.playsInline=true;
+  video.preload="metadata";
+
+  const info=document.createElement("div");
+  info.className="info";
+  const name=document.createElement("b");
+  name.textContent="@"+v.username;
+  const caption=document.createElement("p");
+  caption.textContent=v.caption||"";
+  info.append(name,caption);
+
+  const actions=document.createElement("div");
+  actions.className="actions";
+
+  const like=document.createElement("button");
+  like.textContent=liked.has(v.id)?"♥":"♡";
+  like.style.color=liked.has(v.id)?"#ff4b83":"white";
+  like.dataset.action="like";
+  const likeCount=document.createElement("small");
+  likeCount.textContent="♡";
+
+  const comment=document.createElement("button");
+  comment.textContent="💬";
+  comment.dataset.action="comment";
+  const commentCount=document.createElement("small");
+  commentCount.textContent="Komentar";
+
+  const share=document.createElement("button");
+  share.textContent="↗";
+  share.dataset.action="share";
+
+  actions.append(like,likeCount,comment,commentCount,share);
+  section.append(video,info,actions);
+  feed.appendChild(section);
+
+  updateCounts(v.id,likeCount,commentCount);
+ });
+ observeVideos();
+}
+
+async function updateCounts(id,likeEl,commentEl){
+ const [a,b]=await Promise.all([
+  db.from("likes").select("*",{count:"exact",head:true}).eq("video_id",id),
+  db.from("comments").select("*",{count:"exact",head:true}).eq("video_id",id)
+ ]);
+ likeEl.textContent=a.count||0;
+ commentEl.textContent=b.count||0;
+}
+
+function observeVideos(){
+ if(observer)observer.disconnect();
+ observer=new IntersectionObserver(entries=>{
+  entries.forEach(entry=>{
+   const v=entry.target.querySelector("video");
+   if(entry.isIntersecting)v.play().catch(()=>{});
+   else v.pause();
+  });
+ },{threshold:.65});
+
+ document.querySelectorAll(".video").forEach(el=>observer.observe(el));
+}
+
+feed.addEventListener("click",async e=>{
+ const btn=e.target.closest("button[data-action]");
+ if(!btn)return;
+ const section=btn.closest(".video");
+ const id=section?.dataset.id;
+ const v=videos.find(x=>x.id===id);
+ if(!v)return;
+
+ if(btn.dataset.action==="like")await likeVideo(v,btn);
+ if(btn.dataset.action==="comment")await openComments(v);
+ if(btn.dataset.action==="share")shareVideo(v);
 });
-render();
-feed.scrollTo({top:0,behavior:"smooth"});
-showToast("Video berhasil ditambahkan!");
-this.value="";
+
+async function likeVideo(v,btn){
+ if(!user){
+  document.getElementById("authModal").classList.add("show");
+  return toast("Masuk dulu untuk menyukai video.");
+ }
+
+ if(liked.has(v.id)){
+  const {error}=await db.from("likes").delete()
+   .eq("video_id",v.id).eq("user_id",user.id);
+  if(error)return toast(error.message);
+  liked.delete(v.id);
+  btn.textContent="♡";
+  btn.style.color="white";
+ }else{
+  const {error}=await db.from("likes").insert({
+   video_id:v.id,user_id:user.id
+  });
+  if(error)return toast(error.message);
+  liked.add(v.id);
+  btn.textContent="♥";
+  btn.style.color="#ff4b83";
+ }
+
+ const count=btn.parentElement.querySelector("small");
+ const {count:n}=await db.from("likes")
+  .select("*",{count:"exact",head:true}).eq("video_id",v.id);
+ count.textContent=n||0;
+}
+
+async function openComments(v){
+ currentComment=v.id;
+ document.getElementById("commentModal").classList.add("show");
+ const box=document.getElementById("comments");
+ box.textContent="Memuat komentar...";
+
+ const {data,error}=await db.from("comments")
+  .select("content,created_at,user_id")
+  .eq("video_id",v.id).order("created_at",{ascending:true});
+
+ if(error){box.textContent=error.message;return;}
+ box.innerHTML="";
+ if(!data.length){box.textContent="Belum ada komentar.";return;}
+
+ const ids=[...new Set(data.map(x=>x.user_id))];
+ const {data:profiles}=await db.from("profiles")
+  .select("id,username,display_name").in("id",ids);
+ const map={};
+ (profiles||[]).forEach(p=>map[p.id]=p);
+
+ data.forEach(c=>{
+  const div=document.createElement("div");
+  div.className="comment";
+  const b=document.createElement("b");
+  b.textContent="@"+(map[c.user_id]?.username||"pengguna");
+  const p=document.createElement("p");
+  p.textContent=c.content;
+  div.append(b,p);
+  box.appendChild(div);
+ });
+}
+
+async function sendComment(){
+ if(!user){
+  closeModal("commentModal");
+  document.getElementById("authModal").classList.add("show");
+  return toast("Masuk dulu untuk komentar.");
+ }
+ const input=document.getElementById("commentInput");
+ const content=input.value.trim();
+ if(!content)return;
+ if(!currentComment)return;
+
+ const {error}=await db.from("comments").insert({
+  user_id:user.id,video_id:currentComment,content
+ });
+ if(error)return toast(error.message);
+
+ input.value="";
+ const v=videos.find(x=>x.id===currentComment);
+ if(v)await openComments(v);
+ toast("Komentar terkirim!");
+}
+
+function shareVideo(v){
+ if(navigator.share){
+  navigator.share({title:"KYRO SHORTS",text:v.caption||"",url:location.href}).catch(()=>{});
+ }else{
+  toast("Link KYRO SHORTS: "+location.href);
+ }
+}
+
+function chooseUpload(){
+ if(!user){
+  document.getElementById("authModal").classList.add("show");
+  return toast("Masuk dulu untuk upload.");
+ }
+ document.getElementById("uploadModal").classList.add("show");
+}
+
+document.getElementById("upload").addEventListener("change",async function(){
+ const file=this.files[0];
+ if(!file)return;
+ if(!file.type.startsWith("video/")){
+  this.value="";return toast("Pilih file video!");
+ }
+ if(file.size>50*1024*1024){
+  this.value="";return toast("Ukuran maksimal 50 MB.");
+ }
+ if(!user){
+  this.value="";return toast("Masuk dulu!");
+ }
+
+ const caption=document.getElementById("caption").value.trim();
+ const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_");
+ const path=user.id+"/"+crypto.randomUUID()+"-"+safeName;
+
+ toast("Sedang mengupload video...");
+ const {error:uploadError}=await db.storage.from("videos")
+  .upload(path,file,{contentType:file.type,upsert:false});
+
+ if(uploadError){
+  this.value="";
+  return toast("Upload gagal: "+uploadError.message);
+ }
+
+ const {data:urlData}=db.storage.from("videos").getPublicUrl(path);
+ const {error:insertError}=await db.from("videos").insert({
+  user_id:user.id,
+  caption:caption,
+  video_url:urlData.publicUrl
+ });
+
+ if(insertError){
+  await db.storage.from("videos").remove([path]);
+  this.value="";
+  return toast("Gagal menyimpan video: "+insertError.message);
+ }
+
+ this.value="";
+ document.getElementById("caption").value="";
+ closeModal("uploadModal");
+ toast("Video berhasil diupload!");
+ await loadHome(true);
 });
 
-render();
+async function searchVideo(){
+ const q=prompt("Cari caption video:");
+ if(!q||!q.trim())return;
+ mode="search";
+ activeTab("search");
+ feed.innerHTML="";
+ const {data,error}=await db.from("videos")
+  .select("id,user_id,caption,video_url,created_at")
+  .ilike("caption","%"+q.trim()+"%")
+  .order("created_at",{ascending:false}).limit(30);
+
+ if(error)return toast(error.message);
+ const prepared=await details(data||[]);
+ videos=prepared;
+ if(!prepared.length){
+  feed.innerHTML='<div class="empty">Video tidak ditemukan.</div>';
+ }else appendVideos(prepared);
+ feed.scrollTo({top:0});
+}
+
+async function showLiked(){
+ if(!user){
+  document.getElementById("authModal").classList.add("show");
+  return toast("Masuk dulu untuk melihat video yang disukai.");
+ }
+ mode="liked";
+ activeTab("liked");
+ feed.innerHTML="";
+ const {data,error}=await db.from("likes")
+  .select("video_id").eq("user_id",user.id);
+ if(error)return toast(error.message);
+
+ const ids=(data||[]).map(x=>x.video_id);
+ liked=new Set(ids);
+ if(!ids.length){
+  feed.innerHTML='<div class="empty">Kamu belum menyukai video.</div>';
+  return;
+ }
+
+ const {data:rows,error:e}=await db.from("videos")
+  .select("id,user_id,caption,video_url,created_at")
+  .in("id",ids).order("created_at",{ascending:false});
+ if(e)return toast(e.message);
+
+ videos=await details(rows||[]);
+ appendVideos(videos);
+ feed.scrollTo({top:0});
+}
+
+async function profile(){
+ activeTab("profile");
+ if(!user){
+  document.getElementById("authModal").classList.add("show");
+  return;
+ }
+ const {data}=await db.from("profiles")
+  .select("username,display_name").eq("id",user.id).maybeSingle();
+
+ const {count}=await db.from("videos")
+  .select("*",{count:"exact",head:true}).eq("user_id",user.id);
+
+ const box=document.getElementById("profileInfo");
+ box.innerHTML="";
+ const title=document.createElement("p");
+ title.textContent="Email: "+user.email;
+ const name=document.createElement("p");
+ name.textContent="Username: @"+(data?.username||"pengguna");
+ const total=document.createElement("p");
+ total.textContent="Jumlah video: "+(count||0);
+ box.append(title,name,total);
+ document.getElementById("profileModal").classList.add("show");
+}
+
+function goHome(){
+ feed.scrollTo({top:0,behavior:"smooth"});
+ loadHome(true);
+}
+
+feed.addEventListener("scroll",()=>{
+ if(mode!=="home"||loading||!hasMore)return;
+ if(feed.scrollTop+feed.clientHeight>=feed.scrollHeight-500){
+  loadHome(false);
+ }
+});
+
+async function start(){
+ await refreshUser();
+ await loadLikes();
+ await loadHome(true);
+}
+
+db.auth.onAuthStateChange((_event,session)=>{
+ user=session?.user||null;
+ if(!user)liked.clear();
+});
+
+start();
 </script>
 </body>
 </html>
