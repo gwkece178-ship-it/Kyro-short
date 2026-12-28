@@ -217,12 +217,17 @@ function closeComments(){
 document.getElementById("commentModal").classList.remove("show");
 }
 
+
 function escapeHTML(s){
-return s.replace(/[&<>"']/g,c=>({
-"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;'
-,"'":"&#39;"
-})[c]);
+  return s.replace(/[&<>"']/g, c => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[c]);
 }
+  
 
 function shareVideo(i){
 if(navigator.share){
